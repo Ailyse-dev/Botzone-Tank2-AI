@@ -1,0 +1,23 @@
+# 编译产物
+*.exe
+*.o
+*.obj
+*.out
+*.dll
+*.so
+*.pdb
+
+# 回放器运行时自动生成的临时文件
+viewer/custom_blue.cpp
+viewer/custom_red.cpp
+viewer/blue_compile_err.txt
+viewer/red_compile_err.txt
+viewer/turn_in.json
+viewer/turn_out.json
+viewer/latest_match.js
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

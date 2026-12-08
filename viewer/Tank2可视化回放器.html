@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>Tank2 本地可视化 C++ 实时编译对战工作台</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #182032;
+    --border: #2c3a57;
+    --text: #e6edf7;
+    --muted: #93a3c0;
+    --blue: #38bdf8;
+    --red: #f87171;
+    --accent: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px 22px 32px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  header {
+    width: 100%;
+    max-width: 1240px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 {
+    font-size: 20px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: #2563eb;
+    color: #fff;
+    font-weight: normal;
+  }
+  .top-Wrap {
+    width: 100%;
+    max-width: 1240px;
+    display: grid;
+    grid-template-columns: 556px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .board-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas {
+    background: #050508;
+    border: 3px solid #3b4768;
+    border-radius: 6px;
+    image-rendering: pixelated;
+  }
+  .controls {
+    width: 100%;
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+  }
+  button, select {
+    background: #24304a;
+    color: var(--text);
+    border: 1px solid #3d4f78;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  button:hover { background: #334366; }
+  button.primary {
+    background: #2563eb;
+    border-color: #3b82f6;
+    font-weight: bold;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  button.compile-btn {
+    background: linear-gradient(135deg, #16a34a, #059669);
+    border-color: #4ade80;
+    font-weight: bold;
+    font-size: 14px;
+    padding: 9px 18px;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+  }
+  button.compile-btn:hover {
+    background: linear-gradient(135deg, #15803d, #047857);
+  }
+  button.compile-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: #3b82f6;
+    cursor: pointer;
+  }
+  .status-banner {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #121826;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .status-title { font-size: 16px; font-weight: bold; }
+  .side-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+    background: #131929;
+  }
+  .side-box.blue { border-left: 4px solid var(--blue); }
+  .side-box.red  { border-left: 4px solid var(--red); }
+  .side-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .tank-row {
+    display: grid;
+    grid-template-columns: 95px 1fr 135px;
+    font-size: 13px;
+    padding: 4px 0;
+    border-top: 1px dashed #25304a;
+    align-items: center;
+  }
+  .debug-line {
+    margin-top: 6px;
+    padding: 4px 8px;
+    background: #0c101b;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: #93c5fd;
+    word-break: break-all;
+  }
+  .editors-section {
+    width: 100%;
+    max-width: 1240px;
+    margin-top: 18px;
+  }
+  .editors-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .editors-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .editor-col {
+    background: #121826;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .editor-col.blue-col { border-top: 3px solid var(--blue); }
+  .editor-col.red-col  { border-top: 3px solid var(--red); }
+  .editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .code-editor {
+    width: 100%;
+    height: 360px;
+    background: #090d14;
+    color: #e2e8f0;
+    border: 1px solid #2b3854;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.45;
+    resize: vertical;
+    tab-size: 4;
+  }
+  .compile-log {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #2b1219;
+    border: 1px solid #ef4444;
+    color: #fecaca;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    display: none;
+  }
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .json-textarea {
+    width: 100%;
+    height: 54px;
+    background: #0b0f19;
+    color: #a5f3fc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    resize: vertical;
+  }
+  .small-tip {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    🎮 Tank2 本地可视化 C++ 实时编译对战工作台
+    <span class="badge" id="sourceBadge">已加载 C++ 实战对局</span>
+  </h1>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <span id="serverStatus" style="font-size:12px; color:#4ade80;">● 本地 g++ 编译服务检测中...</span>
+    <button onclick="scrollToEditors()">📝 跳转到下方红蓝 C++ 代码编辑器</button>
+  </div>
+</header>
+
+<div class="top-Wrap">
+  <!-- 左侧：9x9 像素风战场 Canvas -->
+  <div class="card board-container">
+    <canvas id="battleCanvas" width="522" height="522"></canvas>
+
+    <div class="controls">
+      <div class="slider-row">
+        <span id="turnLabel" style="min-width:95px; font-weight:bold;">第 0 / 0 回合</span>
+        <input type="range" id="turnSlider" min="0" max="0" value="0" oninput="onSliderChange(this.value)" />
+      </div>
+      <div class="btn-row">
+        <button onclick="stepTo(0)">⏮ 开局</button>
+        <button onclick="stepDelta(-1)">⏪ 上一回合</button>
+        <button class="primary" id="playBtn" onclick="togglePlay()">⏸ 暂停</button>
+        <button onclick="stepDelta(1)">⏩ 下一回合</button>
+        <button onclick="stepTo(frames.length - 1)">⏭ 终局</button>
+        <select id="speedSelect" onchange="updateSpeed()">
+          <option value="900">0.5x 慢速</option>
+          <option value="500" selected>1.0x 常速</option>
+          <option value="250">2.0x 快速</option>
+          <option value="120">4.0x 极速</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧：实时战况、动作详情与快速编译控制 -->
+  <div class="card">
+    <div class="status-banner">
+      <div>
+        <div class="status-title" id="gameResultText">对局进行中</div>
+        <div class="small-tip">坐标系：左上角 (0,0)，x 向右 (0~8)，y 向下 (0~8)</div>
+      </div>
+      <div id="turnBadge" style="font-size:20px; font-weight:bold; color:#38bdf8;">Turn 0</div>
+    </div>
+
+    <!-- 快捷对战控制栏 -->
+    <div style="background:#111726; border:1px solid #2b3958; border-radius:8px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:13px; font-weight:bold;">🗺️ 战场地图：</span>
+        <select id="mapModeSelect">
+          <option value="random_sym">随机中心对称战场（天梯标准）</option>
+          <option value="fixed_cross">官方 Wiki 十字对称固定战场</option>
+        </select>
+      </div>
+      <button class="compile-btn" id="compileRunBtnTop" onclick="compileAndBattle()">
+        ⚡ 重新编译下方红蓝 C++ 代码并开战
+      </button>
+    </div>
+
+    <!-- 蓝方状态 -->
+    <div class="side-box blue">
+      <div class="side-header">
+        <span style="color:#38bdf8;">🟦 0 号蓝方（上方基地 (4,0)）</span>
+        <span id="blueBaseStatus">基地：存活</span>
+      </div>
+      <div class="tank-row">
+        <span><b>蓝0 坦克</b> (银蓝)</span>
+        <span id="b0Pos">坐标: (2, 0)</span>
+        <span id="b0Act">动作: -</span>
+      </div>
+      <div class="tank-row">
+        <span><b>蓝1 坦克</b> (翠绿)</span>
+        <span id="b1Pos">坐标: (6, 0)</span>
+        <span id="b1Act">动作: -</span>
+      </div>
+      <div class="debug-line" id="blueDebugBox">蓝方 debug 输出: -</div>
+    </div>
+
+    <!-- 红方状态 -->
+    <div class="side-box red">
+      <div class="side-header">
+        <span style="color:#f87171;">🟥 1 号红方（下方基地 (4,8)）</span>
+        <span id="redBaseStatus">基地：存活</span>
+      </div>
+      <div class="tank-row">
+        <span><b>红0 坦克</b> (金黄)</span>
+        <span id="r0Pos">坐标: (6, 8)</span>
+        <span id="r0Act">动作: -</span>
+      </div>
+      <div class="tank-row">
+        <span><b>红1 坦克</b> (紫红)</span>
+        <span id="r1Pos">坐标: (2, 8)</span>
+        <span id="r1Act">动作: -</span>
+      </div>
+      <div class="debug-line" id="redDebugBox" style="color:#fca5a5;">红方 debug 输出: -</div>
+    </div>
+
+    <!-- Botzone 调试 JSON 导出 -->
+    <div style="margin-top:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+        <span style="font-size:12.5px; font-weight:bold;">🛠️ 当前回合 Botzone 标准 JSON 输入（可直接复制用于单步调试）</span>
+        <button onclick="copyBotzoneJson()" style="padding:3px 9px; font-size:12px;">📋 复制 JSON</button>
+      </div>
+      <textarea class="json-textarea" id="jsonBox" readonly></textarea>
+    </div>
+
+    <div class="legend">
+      <div>🧱 橙色砖墙：可打碎 (Brick)</div>
+      <div>⬜ 银白钢墙：不可打碎 (Steel)</div>
+      <div>🌊 蓝色水域：禁入/子弹可过</div>
+      <div>🦅 老鹰标志：双方基地 (Base)</div>
+      <div>⚡ 亮黄射线：本回合开炮弹道</div>
+      <div>💥 红色星芒：本回合命中/摧毁</div>
+    </div>
+  </div>
+</div>
+
+<!-- 下方：红蓝双方 C++ 代码下拉选择与实时在线编辑器 -->
+<div class="card editors-section" id="editorsSection">
+  <div class="editors-topbar">
+    <div>
+      <h2 style="margin:0; font-size:17px;">💻 红蓝双方 C++ 源码在线切换与实时编辑</h2>
+      <div class="small-tip">
+        通过下拉框可一键切换预设版本（如 <b>V1 基础版 BFS</b> 或 <b>V0 官方随机样例</b>），也可以直接在下方代码框里修改任意 C++ 代码，然后点击右侧绿色按钮调用本地 <code>g++</code> 重新编译并对战！
+      </div>
+    </div>
+    <button class="compile-btn" id="compileRunBtnBottom" onclick="compileAndBattle()">
+      ⚡ 重新编译红蓝双方 C++ 代码并开始新对局
+    </button>
+  </div>
+
+  <!-- 编译错误提示框 -->
+  <div class="compile-log" id="compileErrorBox"></div>
+
+  <div class="editors-grid">
+    <!-- 蓝方代码编辑器 -->
+    <div class="editor-col blue-col">
+      <div class="editor-header">
+        <span style="font-weight:bold; color:#38bdf8; font-size:14px;">🟦 0 号蓝方 C++ 代码</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="file" id="blueFileInput" accept=".cpp,.cc,.cxx,.h,.txt" style="display:none" onchange="loadCppFile('blue', this)" />
+          <button type="button" onclick="document.getElementById('blueFileInput').click()" style="padding:4px 10px; font-size:12px;">📂 导入 .cpp</button>
+          <button type="button" onclick="clearEditor('blue')" style="padding:4px 10px; font-size:12px;">🗑 清空</button>
+        </div>
+      </div>
+      <textarea class="code-editor" id="blueCodeEditor" spellcheck="false" placeholder="请在此直接粘贴 0 号蓝方 Tank2 C++ 源码（Botzone 标准 JSON 交互格式），或点击右上角“导入 .cpp”从本地加载..."></textarea>
+    </div>
+
+    <!-- 红方代码编辑器 -->
+    <div class="editor-col red-col">
+      <div class="editor-header">
+        <span style="font-weight:bold; color:#f87171; font-size:14px;">🟥 1 号红方 C++ 代码</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="file" id="redFileInput" accept=".cpp,.cc,.cxx,.h,.txt" style="display:none" onchange="loadCppFile('red', this)" />
+          <button type="button" onclick="document.getElementById('redFileInput').click()" style="padding:4px 10px; font-size:12px;">📂 导入 .cpp</button>
+          <button type="button" onclick="clearEditor('red')" style="padding:4px 10px; font-size:12px;">🗑 清空</button>
+        </div>
+      </div>
+      <textarea class="code-editor" id="redCodeEditor" spellcheck="false" placeholder="请在此直接粘贴 1 号红方 Tank2 C++ 源码（Botzone 标准 JSON 交互格式），或点击右上角“导入 .cpp”从本地加载..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- 加载最近一场本地 C++ 对局回放数据（若存在） -->
+<script src="latest_match.js"></script>
+<script>
+const SERVER_URL = "http://127.0.0.1:18080";
+const canvas = document.getElementById('battleCanvas');
+const ctx = canvas.getContext('2d');
+const GRID_SIZE = 9;
+const CELL = 54;
+const MARGIN = 18;
+
+const None = 0, Brick = 1, Steel = 2, Base = 4, Blue0 = 8, Blue1 = 16, Red0 = 32, Red1 = 64, Water = 128;
+const ACTION_NAMES = {
+  "-2": "非法(-2)",
+  "-1": "等待(-1)",
+  "0": "向上移动(0)",
+  "1": "向右移动(1)",
+  "2": "向下移动(2)",
+  "3": "向左移动(3)",
+  "4": "🔥向上射击(4)",
+  "5": "🔥向右射击(5)",
+  "6": "🔥向下射击(6)",
+  "7": "🔥向左射击(7)"
+};
+
+let matchData = null;
+let frames = [];
+let currentFrameIdx = 0;
+let playTimer = null;
+
+function actName(a) {
+  return ACTION_NAMES[String(a)] || String(a);
+}
+
+function scrollToEditors() {
+  document.getElementById('editorsSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function loadCppFile(side, inputEl) {
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const targetId = side === 'blue' ? 'blueCodeEditor' : 'redCodeEditor';
+    document.getElementById(targetId).value = reader.result || "";
+    inputEl.value = "";
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function clearEditor(side) {
+  const targetId = side === 'blue' ? 'blueCodeEditor' : 'redCodeEditor';
+  document.getElementById(targetId).value = "";
+}
+
+async function checkServerStatus() {
+  const statusEl = document.getElementById('serverStatus');
+  try {
+    const res = await fetch(SERVER_URL + "/api/presets", { method: "GET" });
+    if (res.ok) {
+      statusEl.textContent = "● 本地 g++ 实时编译服务在线 (127.0.0.1:18080)";
+      statusEl.style.color = "#4ade80";
+      return true;
+    }
+  } catch (e) {
+    statusEl.textContent = "○ 本地编译后台未启动（请双击文件夹内“启动实时编译对战平台.bat”）";
+    statusEl.style.color = "#facc15";
+  }
+  return false;
+}
+
+async function compileAndBattle() {
+  const blueCode = document.getElementById('blueCodeEditor').value;
+  const redCode  = document.getElementById('redCodeEditor').value;
+  const mapMode  = document.getElementById('mapModeSelect').value;
+  const errBox   = document.getElementById('compileErrorBox');
+  const btnTop   = document.getElementById('compileRunBtnTop');
+  const btnBot   = document.getElementById('compileRunBtnBottom');
+
+  errBox.style.display = "none";
+  btnTop.disabled = btnBot.disabled = true;
+  btnTop.textContent = btnBot.textContent = "⏳ 正在调用本地 g++ 编译并运行 C++ 对局...";
+
+  const payload =
+    "MAP_MODE:" + mapMode + "\n" +
+    "===BLUE_CODE_START===\n" + blueCode + "\n===BLUE_CODE_END===\n" +
+    "===RED_CODE_START===\n" + redCode + "\n===RED_CODE_END===\n";
+
+  try {
+    const resp = await fetch(SERVER_URL + "/api/battle", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      body: payload
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      errBox.style.display = "block";
+      errBox.textContent = `❌ 【${data.side || ''} g++ 编译报错】：\n${data.error}`;
+      errBox.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      const bLabel = document.getElementById('bluePresetSelect').selectedOptions[0].text.split(' ')[0];
+      const rLabel = document.getElementById('redPresetSelect').selectedOptions[0].text.split(' ')[0];
+      loadMatchObject(data, `实时编译对战：蓝方(${bLabel}) vs 红方(${rLabel})`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  } catch (e) {
+    errBox.style.display = "block";
+    errBox.textContent = "⚠️ 无法连接到本地 g++ 编译后台 (127.0.0.1:18080)！\n请双击同文件夹下的【启动实时编译对战平台.bat】启动后台编译服务后再试。";
+    errBox.scrollIntoView({ behavior: 'smooth' });
+  } finally {
+    btnTop.disabled = btnBot.disabled = false;
+    btnTop.textContent = "⚡ 重新编译下方红蓝 C++ 代码并开战";
+    btnBot.textContent = "⚡ 重新编译红蓝双方 C++ 代码并开始新对局";
+  }
+}
+
+// 绘制单块复古像素砖墙
+function drawBrickCell(px, py) {
+  ctx.fillStyle = "#8f3209";
+  ctx.fillRect(px, py, CELL, CELL);
+  const rows = 4;
+  const rh = CELL / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = py + r * rh;
+    ctx.fillStyle = "#4a1c07";
+    ctx.fillRect(px, y, CELL, 2);
+    const offset = (r % 2 === 0) ? 0 : CELL / 4;
+    for (let c = -1; c < 3; c++) {
+      const bx = px + c * (CELL / 2) + offset;
+      ctx.fillStyle = "#3a1404";
+      if (bx > px && bx < px + CELL) ctx.fillRect(bx, y, 2, rh);
+      ctx.fillStyle = "#c95a22";
+      const ix = Math.max(px + 1, bx + 2);
+      const iw = Math.min(px + CELL - 1, bx + CELL / 2 - 1) - ix;
+      if (iw > 2) ctx.fillRect(ix, y + 3, iw, rh - 4);
+    }
+  }
+}
+
+// 绘制单块复古像素钢墙
+function drawSteelCell(px, py) {
+  ctx.fillStyle = "#5c626d";
+  ctx.fillRect(px, py, CELL, CELL);
+  const half = CELL / 2;
+  for (let ry = 0; ry < 2; ry++) {
+    for (let rx = 0; rx < 2; rx++) {
+      const x = px + rx * half, y = py + ry * half;
+      ctx.fillStyle = "#9da4b0";
+      ctx.fillRect(x + 1, y + 1, half - 2, half - 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + 5, y + 5, half - 10, half - 10);
+      ctx.fillStyle = "#3f444c";
+      ctx.strokeRect(x + 0.5, y + 0.5, half - 1, half - 1);
+    }
+  }
+}
+
+// 绘制水域
+function drawWaterCell(px, py) {
+  ctx.fillStyle = "#082f63";
+  ctx.fillRect(px, py, CELL, CELL);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2;
+  for (let r = 1; r <= 3; r++) {
+    const y = py + r * (CELL / 4);
+    ctx.beginPath();
+    ctx.moveTo(px + 6, y);
+    ctx.quadraticCurveTo(px + CELL * 0.25, y - 4, px + CELL * 0.5, y);
+    ctx.quadraticCurveTo(px + CELL * 0.75, y + 4, px + CELL - 6, y);
+    ctx.stroke();
+  }
+}
+
+// 绘制老鹰基地
+function drawBaseCell(px, py, side, alive) {
+  ctx.fillStyle = "#0a0d14";
+  ctx.fillRect(px, py, CELL, CELL);
+  if (!alive) {
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px + 10, py + 10); ctx.lineTo(px + CELL - 10, py + CELL - 10);
+    ctx.moveTo(px + CELL - 10, py + 10); ctx.lineTo(px + 10, py + CELL - 10);
+    ctx.stroke();
+    return;
+  }
+  const cx = px + CELL / 2, cy = py + CELL / 2;
+  ctx.fillStyle = side === 0 ? "#60a5fa" : "#f87171";
+  ctx.fillRect(cx - 5, cy - 14, 10, 26);
+  ctx.fillRect(cx - 18, cy - 10, 11, 14);
+  ctx.fillRect(cx + 7, cy - 10, 11, 14);
+  ctx.fillRect(cx - 13, cy + 4, 26, 6);
+  ctx.fillRect(cx - 9, cy + 10, 18, 6);
+  ctx.fillStyle = "#fbbf24";
+  ctx.fillRect(cx - 3, cy - 4, 6, 6);
+}
+
+// 绘制像素坦克
+function drawTank(px, py, colorMain, colorTrack, dir, label) {
+  const cx = px + CELL / 2, cy = py + CELL / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(dir * Math.PI / 2);
+
+  ctx.fillStyle = colorTrack;
+  ctx.fillRect(-19, -18, 7, 36);
+  ctx.fillRect(12, -18, 7, 36);
+  ctx.fillStyle = "#111";
+  for (let i = -15; i <= 13; i += 6) {
+    ctx.fillRect(-19, i, 7, 2);
+    ctx.fillRect(12, i, 7, 2);
+  }
+
+  ctx.fillStyle = colorMain;
+  ctx.fillRect(-12, -13, 24, 26);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(-6, -7, 12, 14);
+
+  ctx.fillStyle = colorMain;
+  ctx.fillRect(-3, -23, 6, 16);
+  ctx.restore();
+
+  ctx.fillStyle = "rgba(0,0,0,0.75)";
+  ctx.fillRect(px + 2, py + 2, 18, 13);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px Consolas, sans-serif";
+  ctx.fillText(label, px + 4, py + 12);
+}
+
+function computeTankFacings(upToIdx) {
+  const facings = [[2, 2], [0, 0]];
+  for (let i = 1; i <= upToIdx && i < frames.length; i++) {
+    const acts = frames[i].actions;
+    for (let s = 0; s < 2; s++) {
+      for (let t = 0; t < 2; t++) {
+        const a = acts[s][t];
+        if (a >= 0 && a <= 7) facings[s][t] = a % 4;
+      }
+    }
+  }
+  return facings;
+}
+
+function renderCurrentFrame() {
+  if (!frames.length) return;
+  const f = frames[currentFrameIdx];
+  const facings = computeTankFacings(currentFrameIdx);
+
+  ctx.fillStyle = "#080b11";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#7c8ba6";
+  ctx.font = "11px Consolas, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < GRID_SIZE; i++) {
+    const center = MARGIN + i * CELL + CELL / 2;
+    ctx.fillText(String(i), center, MARGIN / 2);
+    ctx.fillText(String(i), MARGIN / 2, center);
+  }
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const px = MARGIN + x * CELL;
+      const py = MARGIN + y * CELL;
+
+      ctx.fillStyle = y < 4 ? "#070b18" : (y > 4 ? "#17070c" : "#0d0d14");
+      ctx.fillRect(px, py, CELL, CELL);
+      ctx.strokeStyle = "#192132";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+
+      const mask = f.grid[y][x];
+      if (mask & Brick) drawBrickCell(px, py);
+      else if (mask & Steel) drawSteelCell(px, py);
+      else if (mask & Water) drawWaterCell(px, py);
+
+      if (x === 4 && y === 0) drawBaseCell(px, py, 0, f.baseAlive[0]);
+      if (x === 4 && y === 8) drawBaseCell(px, py, 1, f.baseAlive[1]);
+
+      const tanksHere = [];
+      if (mask & Blue0) tanksHere.push({ s: 0, t: 0, main: "#7dd3fc", track: "#0284c7", label: "b0" });
+      if (mask & Blue1) tanksHere.push({ s: 0, t: 1, main: "#4ade80", track: "#15803d", label: "B1" });
+      if (mask & Red0)  tanksHere.push({ s: 1, t: 0, main: "#facc15", track: "#b45309", label: "r0" });
+      if (mask & Red1)  tanksHere.push({ s: 1, t: 1, main: "#c084fc", track: "#7e22ce", label: "R1" });
+
+      if (tanksHere.length > 0) {
+        const tk = tanksHere[0];
+        drawTank(px, py, tk.main, tk.track, facings[tk.s][tk.t], tk.label);
+        if (tanksHere.length > 1) {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(px + CELL - 24, py + 2, 22, 15);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 11px sans-serif";
+          ctx.fillText("×" + tanksHere.length, px + CELL - 13, py + 10);
+        }
+      }
+    }
+  }
+
+  if (f.shots && f.shots.length) {
+    for (const s of f.shots) {
+      const x1 = MARGIN + s.fromX * CELL + CELL / 2;
+      const y1 = MARGIN + s.fromY * CELL + CELL / 2;
+      const x2 = MARGIN + s.toX * CELL + CELL / 2;
+      const y2 = MARGIN + s.toY * CELL + CELL / 2;
+
+      ctx.save();
+      ctx.strokeStyle = s.canceled ? "#a855f7" : (s.side === 0 ? "#38bdf8" : "#fb923c");
+      ctx.lineWidth = 5;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  if (f.explosions && f.explosions.length) {
+    for (const [ex, ey] of f.explosions) {
+      const cx = MARGIN + ex * CELL + CELL / 2;
+      const cy = MARGIN + ey * CELL + CELL / 2;
+      ctx.save();
+      ctx.fillStyle = "rgba(239, 68, 68, 0.85)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  document.getElementById('turnLabel').textContent = `第 ${f.turn} / ${frames.length - 1} 回合`;
+  document.getElementById('turnBadge').textContent = `Turn ${f.turn}`;
+  document.getElementById('turnSlider').value = currentFrameIdx;
+
+  const resEl = document.getElementById('gameResultText');
+  if (f.result === -2) {
+    resEl.textContent = currentFrameIdx === 0 ? "开局初始状态" : "对局激战中...";
+    resEl.style.color = "#e6edf7";
+  } else if (f.result === -1) {
+    resEl.textContent = "🤝 对局结束：双方平局 (Draw)";
+    resEl.style.color = "#facc15";
+  } else if (f.result === 0) {
+    resEl.textContent = "🏆 对局结束：0 号蓝方获胜！";
+    resEl.style.color = "#38bdf8";
+  } else if (f.result === 1) {
+    resEl.textContent = "🏆 对局结束：1 号红方获胜！";
+    resEl.style.color = "#f87171";
+  }
+
+  document.getElementById('blueBaseStatus').textContent = f.baseAlive[0] ? "基地：🟢 存活" : "基地：💥 被毁";
+  document.getElementById('redBaseStatus').textContent  = f.baseAlive[1] ? "基地：🟢 存活" : "基地：💥 被毁";
+
+  const updateTankUI = (prefix, s, t) => {
+    const alive = f.tankAlive[s][t];
+    document.getElementById(prefix + 'Pos').textContent = alive
+      ? `坐标: (${f.tankX[s][t]}, ${f.tankY[s][t]})`
+      : `状态: 💥 已阵亡`;
+    document.getElementById(prefix + 'Act').textContent = currentFrameIdx === 0
+      ? `动作: 准备就绪`
+      : `动作: ${actName(f.actions[s][t])}`;
+  };
+  updateTankUI('b0', 0, 0);
+  updateTankUI('b1', 0, 1);
+  updateTankUI('r0', 1, 0);
+  updateTankUI('r1', 1, 1);
+
+  document.getElementById('blueDebugBox').textContent = "蓝方 debug: " + (f.blueDebug || "-");
+  document.getElementById('redDebugBox').textContent  = "红方 debug: " + (f.redDebug || "-");
+
+  updateBotzoneJsonBox(currentFrameIdx);
+}
+
+function updateBotzoneJsonBox(idx) {
+  if (!matchData) return;
+  const requests = [{
+    brickfield: matchData.brickfield,
+    mySide: 0,
+    steelfield: matchData.steelfield,
+    waterfield: matchData.waterfield
+  }];
+  const responses = [];
+  for (let i = 1; i <= idx && i < frames.length; i++) {
+    responses.push(frames[i].actions[0]);
+    requests.push(frames[i].actions[1]);
+  }
+  document.getElementById('jsonBox').value = JSON.stringify({ requests, responses });
+}
+
+function copyBotzoneJson() {
+  const box = document.getElementById('jsonBox');
+  box.select();
+  document.execCommand('copy');
+}
+
+function stepTo(idx) {
+  if (!frames.length) return;
+  currentFrameIdx = Math.max(0, Math.min(frames.length - 1, Number(idx)));
+  renderCurrentFrame();
+}
+
+function stepDelta(d) {
+  pausePlay();
+  stepTo(currentFrameIdx + d);
+}
+
+function onSliderChange(val) {
+  pausePlay();
+  stepTo(Number(val));
+}
+
+function startPlay() {
+  if (playTimer) clearInterval(playTimer);
+  const interval = Number(document.getElementById('speedSelect').value);
+  document.getElementById('playBtn').textContent = "⏸ 暂停";
+  playTimer = setInterval(() => {
+    if (currentFrameIdx < frames.length - 1) {
+      currentFrameIdx++;
+      renderCurrentFrame();
+    } else {
+      pausePlay();
+    }
+  }, interval);
+}
+
+function pausePlay() {
+  if (playTimer) {
+    clearInterval(playTimer);
+    playTimer = null;
+  }
+  document.getElementById('playBtn').textContent = "▶ 播放";
+}
+
+function togglePlay() {
+  if (playTimer) {
+    pausePlay();
+  } else {
+    if (currentFrameIdx >= frames.length - 1) currentFrameIdx = 0;
+    startPlay();
+  }
+}
+
+function updateSpeed() {
+  if (playTimer) startPlay();
+}
+
+function loadMatchObject(obj, badgeText) {
+  matchData = obj;
+  frames = obj.frames || [];
+  currentFrameIdx = 0;
+  document.getElementById('turnSlider').max = Math.max(0, frames.length - 1);
+  document.getElementById('sourceBadge').textContent = badgeText;
+  renderCurrentFrame();
+  startPlay();
+}
+
+window.onload = async () => {
+  if (window.LATEST_CPP_MATCH) {
+    loadMatchObject(window.LATEST_CPP_MATCH, "已加载最新 C++ 实战对局");
+  }
+  await checkServerStatus();
+};
+</script>
+</body>
+</html>
